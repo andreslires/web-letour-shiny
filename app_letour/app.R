@@ -50,13 +50,12 @@ resumen_ediciones <- resultados_corredores %>%
                                     else 
                                       {NA}) %>%
   ungroup() %>%
-  mutate(VelocidadMediaGanador = ifelse(
-         TipoResultado == "time" & TiempoGanadorSegundos > 0,
-         DistanciaTotalEdicion / (TiempoGanadorSegundos / 3600),
-         NA),
+  mutate(VelocidadMediaGanador = ifelse(TipoResultado == "time" & TiempoGanadorSegundos > 0,
+                                        DistanciaTotalEdicion / (TiempoGanadorSegundos / 3600),
+                                        NA),
          MargenGanadorMinutos = ifelse(TipoResultado == "time",
-         MargenGanadorSegundos / 60,
-         NA))
+                                       MargenGanadorSegundos / 60,
+                                       NA))
 
 # Etapas ganadas por ciclista
 etapas_por_ciclista <- detalle_etapas %>%
@@ -72,7 +71,7 @@ variables_resumen <- c("Distancia total (km)" = "DistanciaTotalEdicion",
                        "Margen del ganador (h:mm:ss)" = "MargenGanadorMinutos",
                        "Número de equipos" = "NumeroEquipos")
 
-variables_tendencia <- c("Participación" = "NumeroParticipantes",
+variables_tendencia <- c("Participantes" = "NumeroParticipantes",
                          "Velocidad media del ganador (km/h)" = "VelocidadMediaGanador",
                          "Distancia total (km)" = "DistanciaTotalEdicion",
                          "Número de etapas" = "NumeroEtapas",
@@ -82,55 +81,63 @@ variables_tendencia <- c("Participación" = "NumeroParticipantes",
 # Rango de ediciones para los sliders
 rango_ediciones <- range(resumen_ediciones$Edicion)
 
+# Colores de los gráficos (los mismos que en estilo.css)
+color_grafico <- "#2a2e35"
+color_linea <- "#636873"
+
 # Función para formatear los tiempos
 formatear_hms <- function(segundos) 
                   {segundos <- round(segundos)
-                    ifelse(is.na(segundos),
-                      NA,
-                      sprintf("%02d:%02d:%02d", segundos %/% 3600,(segundos %% 3600) %/% 60,segundos %% 60))}
+                   ifelse(is.na(segundos),
+                          NA,
+                          sprintf("%02d:%02d:%02d", segundos %/% 3600,(segundos %% 3600) %/% 60,segundos %% 60))}
 
 
 # Interfaz ---------------------------------------------------------------------------------------------------------
 
 ui <- navbarPage(
-  title = "Tour de Francia Analytics",
+  title = span(span("TDF", class = "marca"), "Analytics"),
+  windowTitle = "TDF Analytics",
+  header = tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "estilo.css")),
 
   # Pestaña Inicio
   tabPanel(
     "Inicio",
-    h2("Análisis histórico del Tour de Francia"),
-    p("Exploramos las ediciones, ciclistas y etapas del Tour de Francia a través de sus datos históricos."),
+    div(class = "portada",
+        fluidRow(column(7, h2("Análisis histórico", br(), "del ", span("Tour de Francia", class = "resaltado")),
+                           p("Exploramos las ediciones, ciclistas y etapas del Tour de Francia a través de sus datos históricos.")),
 
-    fluidRow(column(3, h4("Ediciones"), h3(n_ediciones)),
-             column(3, h4("Ciclistas únicos"), h3(n_ciclistas_unicos)),
-             column(3, h4("Etapas"), h3(n_etapas)),
-             column(3, h4("Resultados"), h3(n_resultados))),
+                 column(5, fluidRow(column(6, div(class = "cifra", strong(n_ediciones), p("Ediciones"))),
+                                    column(6, div(class = "cifra", strong(n_ciclistas_unicos), p("Ciclistas únicos")))),
+                           fluidRow(column(6, div(class = "cifra", strong(n_etapas), p("Etapas"))),
+                                    column(6, div(class = "cifra", strong(n_resultados), p("Resultados"))))))),
 
-    fluidRow(column(6, h4("Más títulos de la general"), plotOutput("ini_general_plot", height = "250px")),
-             column(6, h4("Más victorias de etapa"), plotOutput("ini_etapas_plot", height = "250px"))),
+    div(class = "centrado",
+        fluidRow(column(6, h4("Más títulos de la general"), plotOutput("ini_general_plot", height = "250px")),
+                 column(6, h4("Más victorias de etapa"), plotOutput("ini_etapas_plot", height = "250px"))),
 
-    fluidRow(column(6, h4("Más días con el maillot amarillo"), tableOutput("ini_amarillo")),
-             column(6, h4("Ciudades más frecuentes de salida o llegada"), tableOutput("ini_ciudades")))),
+        fluidRow(column(6, h4("Más días con el maillot amarillo"), tableOutput("ini_amarillo")),
+                 column(6, h4("Ciudades más frecuentes de salida o llegada"), tableOutput("ini_ciudades"))))),
 
   # Pestaña Ciclistas
   tabPanel(
     "Ciclistas",
     h3("Estadísticas de ciclistas en el Tour de Francia"),
     sidebarLayout(
-      sidebarPanel(
+      sidebarPanel(width = 3,
         selectInput(inputId = "cor_nombre",
                     label = "Ciclista",
                     choices = unique(resultados_corredores$Nombre),
                     selected = "TADEJ POGACAR"),
         helpText("Selecciona un ciclista para ver su ficha y sus participaciones.")),
 
-      mainPanel(
+      mainPanel(width = 9,
         h4("Ficha del ciclista"),
 
-        fluidRow(column(3, h4("Participaciones"), h3(textOutput("cor_participaciones"))),
-                 column(3, h4("Victorias de la general"), h3(textOutput("cor_victorias"))),
-                 column(3, h4("Podios"), h3(textOutput("cor_podios"))),
-                 column(3, h4("Etapas ganadas"), h3(textOutput("cor_etapas_ganadas")))),
+        fluidRow(column(3, div(class = "cifra", strong(textOutput("cor_participaciones")), p("Participaciones"))),
+                 column(3, div(class = "cifra", strong(textOutput("cor_victorias")), p("Generales ganadas"))),
+                 column(3, div(class = "cifra", strong(textOutput("cor_podios")), p("Podios"))),
+                 column(3, div(class = "cifra", strong(textOutput("cor_etapas_ganadas")), p("Etapas ganadas")))),
 
         fluidRow(column(6, h4("Puesto en la general"), plotOutput("cor_puesto")),
                  column(6, h4("Victorias de etapa por año"), plotOutput("cor_victorias_anio"))),
@@ -147,7 +154,7 @@ ui <- navbarPage(
     h3("Resúmenes numéricos"),
 
     sidebarLayout(
-      sidebarPanel(
+      sidebarPanel(width = 3,
         sliderInput(inputId = "res_anos",
                     label = "Rango de ediciones",
                     min = rango_ediciones[1],
@@ -166,17 +173,18 @@ ui <- navbarPage(
         helpText("Selecciona el rango de ediciones y la variable que deseas analizar. Elige 'Por década' para ver además la media de cada década.")
       ),
 
-      mainPanel(
+      mainPanel(width = 9,
         h4("Resumen por ediciones"),
         textOutput("res_texto"),
 
-        fluidRow(column(3, h4("Mínimo"), h3(textOutput("res_minimo"))),
-                 column(3, h4("Media"), h3(textOutput("res_media"))),
-                 column(3, h4("Máximo"), h3(textOutput("res_maximo"))),
-                 column(3, h4("Desviación típica"), h3(textOutput("res_desviacion")))),
+        fluidRow(column(3, div(class = "cifra", strong(textOutput("res_minimo")), p("Mínimo"))),
+                 column(3, div(class = "cifra", strong(textOutput("res_media")), p("Media"))),
+                 column(3, div(class = "cifra", strong(textOutput("res_maximo")), p("Máximo"))),
+                 column(3, div(class = "cifra", strong(textOutput("res_desviacion")), p("Desviación típica")))),
 
-        uiOutput("res_titulo_decadas"),
-        tableOutput("res_tabla_decadas")
+        div(class = "centrado",
+            uiOutput("res_titulo_decadas"),
+            tableOutput("res_tabla_decadas"))
       )
     )
   ),
@@ -187,55 +195,83 @@ ui <- navbarPage(
     h3("Análisis gráfico"),
     p("Visualizamos la evolución histórica del Tour de Francia por edición: cómo cambian sus variables con el tiempo, cómo se relacionan entre sí y cómo se distribuyen."),
 
-    fluidRow(column(12, h4("1. Tendencias"))),
-    fluidRow(column(4, wellPanel(sliderInput(inputId = "graf_anios",
-                                             label = "Rango de ediciones",
-                                             min = rango_ediciones[1],
-                                             max = rango_ediciones[2],
-                                             value = rango_ediciones,
-                                             step = 1,
-                                             sep = ""),
-                                 selectInput(inputId = "graf_tend_var",
-                                             label = "Gráfico de tendencia",
-                                             choices = variables_tendencia),
-                                 helpText("El rango de ediciones afecta a todos los gráficos de esta pestaña."))),
-             column(8, plotOutput("graf_tendencia"))),
+    sidebarLayout(
+      sidebarPanel(width = 3,
+        sliderInput(inputId = "graf_anios_tend",
+                    label = "Rango de ediciones",
+                    min = rango_ediciones[1],
+                    max = rango_ediciones[2],
+                    value = rango_ediciones,
+                    step = 1,
+                    sep = ""),
+        selectInput(inputId = "graf_tend_var",
+                    label = "Variable",
+                    choices = variables_tendencia),
+        helpText("Elige el periodo y la variable cuya evolución quieres ver.")),
 
-    fluidRow(column(12, h4("2. Explorador"))),
-    fluidRow(column(4, wellPanel(selectInput(inputId = "graf_expl_x",
-                                             label = "Variable X",
-                                             choices = variables_resumen,
-                                             selected = "DistanciaTotalEdicion"),
-                                 selectInput(inputId = "graf_expl_y",
-                                             label = "Variable Y",
-                                             choices = variables_resumen,
-                                             selected = "VelocidadMediaGanador"),
-                                 checkboxInput(inputId = "graf_linea",
-                                               label = "Añadir línea de tendencia",
-                                               value = TRUE),
-                                 helpText("Selecciona dos variables para ver su relación."))),
-             column(8,plotOutput("graf_explorador"))),
+      mainPanel(width = 9,
+        h4("1. Tendencias"),
+        plotOutput("graf_tendencia"))
+    ),
 
-    fluidRow(column(12, h4("3. Distribución"))),
-    fluidRow(column(4, wellPanel(selectInput(inputId = "graf_dist_var", 
-                                             label = "Variable",
-                                             choices = variables_resumen,
-                                             selected = "NumeroParticipantes"),
-                                 helpText("Selecciona la variable que quieres distribuir."))),
-             column(8, plotOutput("graf_distribucion")))
+    sidebarLayout(
+      sidebarPanel(width = 3,
+        sliderInput(inputId = "graf_anios_expl",
+                    label = "Rango de ediciones",
+                    min = rango_ediciones[1],
+                    max = rango_ediciones[2],
+                    value = rango_ediciones,
+                    step = 1,
+                    sep = ""),
+        selectInput(inputId = "graf_expl_x",
+                    label = "Variable X",
+                    choices = variables_resumen,
+                    selected = "DistanciaTotalEdicion"),
+        selectInput(inputId = "graf_expl_y",
+                    label = "Variable Y",
+                    choices = variables_resumen,
+                    selected = "VelocidadMediaGanador"),
+        helpText("Elige el periodo y dos variables para ver su relación.")),
+
+      mainPanel(width = 9,
+        h4("2. Explorador"),
+        plotOutput("graf_explorador"))
+    ),
+
+    sidebarLayout(
+      sidebarPanel(width = 3,
+        sliderInput(inputId = "graf_anios_dist",
+                    label = "Rango de ediciones",
+                    min = rango_ediciones[1],
+                    max = rango_ediciones[2],
+                    value = rango_ediciones,
+                    step = 1,
+                    sep = ""),
+        selectInput(inputId = "graf_dist_var",
+                    label = "Variable",
+                    choices = variables_resumen,
+                    selected = "NumeroParticipantes"),
+        helpText("Elige el periodo y la variable cuya distribución quieres ver.")),
+
+      mainPanel(width = 9,
+        h4("3. Distribución"),
+        plotOutput("graf_distribucion"))
+    )
   ),
 
+  # Pestaña Análisis estadístico
   tabPanel(
     "Análisis estadístico",
     h3("Análisis estadístico"),
     p("Pendiente de completar: regresión, clustering y análisis multivariante.")
   ),
 
+  # Pestaña Datos
   tabPanel(
     "Datos",
     h3("Descarga de datos"),
     sidebarLayout(
-      sidebarPanel(
+      sidebarPanel(width = 3,
         radioButtons(inputId = "dat_conjunto",
                      label = "Conjunto de datos",
                      choices = c("Corredores", "Etapas", "Ediciones"),
@@ -256,10 +292,10 @@ ui <- navbarPage(
                        label = "Descargar CSV"),
         helpText("Elige el conjunto y el rango de ediciones. El número de filas solo afecta a la vista previa: el fichero descargado contiene todas las filas filtradas.")),
 
-      mainPanel(
-        fluidRow(column(6, h4("Filas"), h3(textOutput("dat_filas_total"))),
-                 column(6, h4("Ediciones"), h3(textOutput("dat_ediciones")))),
-        tableOutput("dat_tabla"))
+      mainPanel(width = 9,
+        fluidRow(column(6, div(class = "cifra", strong(textOutput("dat_filas_total")), p("Filas"))),
+                 column(6, div(class = "cifra", strong(textOutput("dat_ediciones")), p("Ediciones")))),
+        div(tableOutput("dat_tabla"), style = "overflow-x: auto;"))
     )
   )
 )
@@ -269,7 +305,7 @@ ui <- navbarPage(
 
 server <- function(input, output, session) {
 
-  # Inicio
+  # Pestaña Inicio
   output$ini_general_plot <- renderPlot({
     d <- resultados_corredores %>%
          filter(PuestoFinal == 1) %>%
@@ -283,7 +319,8 @@ server <- function(input, output, session) {
             names.arg = rev(d$Ciclista),
             horiz = TRUE,
             las = 1,
-            col = "steelblue",
+            col = color_grafico,
+            border = NA,
             xlab = "Títulos")
   })
 
@@ -298,7 +335,8 @@ server <- function(input, output, session) {
             names.arg = rev(d$Ciclista),
             horiz = TRUE,
             las = 1,
-            col = "steelblue",
+            col = color_grafico,
+            border = NA,
             xlab = "Etapas ganadas")
   })
 
@@ -309,24 +347,100 @@ server <- function(input, output, session) {
       summarise(`Días de líder` = n()) %>%
       arrange(desc(`Días de líder`), Ciclista) %>%
       head(5)
-  }, striped = FALSE, hover = FALSE, bordered = FALSE, spacing = "s", digits = 0)
+  })
 
   output$ini_ciudades <- renderTable({
-    ts <- table(detalle_etapas$CiudadSalida[detalle_etapas$CiudadSalida != "" & !is.na(detalle_etapas$CiudadSalida)])
-    tl <- table(detalle_etapas$CiudadLlegada[detalle_etapas$CiudadLlegada != "" & !is.na(detalle_etapas$CiudadLlegada)])
-    ciudades <- unique(c(names(ts), names(tl)))
-
-    data.frame(Ciudad = as.character(ciudades),
-               Salidas = as.integer(ts[ciudades]),
-               Llegadas = as.integer(tl[ciudades]),
-               stringsAsFactors = FALSE) %>%
-      mutate(Salidas = as.integer(ifelse(is.na(Salidas), 0, Salidas)),
-             Llegadas = as.integer(ifelse(is.na(Llegadas), 0, Llegadas)),
-             Total = Salidas + Llegadas) %>%
+    data.frame(Ciudad = c(detalle_etapas$CiudadSalida, detalle_etapas$CiudadLlegada),
+               Tipo = rep(c("Salida", "Llegada"), each = nrow(detalle_etapas))) %>%
+      filter(!is.na(Ciudad), Ciudad != "") %>%
+      group_by(Ciudad) %>%
+      summarise(Salidas = sum(Tipo == "Salida"),
+                Llegadas = sum(Tipo == "Llegada"),
+                Total = n()) %>%
       arrange(desc(Total), Ciudad) %>%
       head(5)
-  }, striped = FALSE, hover = FALSE, bordered = FALSE, spacing = "s", digits = 0)
+  })
 
+  # Pestaña Ciclistas
+  datos_ciclista <- reactive({
+    resultados_corredores %>%
+      filter(Nombre == input$cor_nombre) %>%
+      arrange(Edicion)
+  })
+
+  stats_ciclista <- reactive({
+    d <- datos_ciclista()
+    nombre_ciclista <- d$Nombre[1]
+
+    data.frame(Participaciones = nrow(d),
+              VictoriasGeneral = sum(d$PuestoFinal == 1),
+              Podios = sum(d$PuestoFinal <= 3),
+              EtapasGanadas = sum(etapas_por_ciclista$EtapasGanadas[etapas_por_ciclista$GanadorEtapa == nombre_ciclista]))
+  })
+
+  output$cor_participaciones <- renderText({
+    stats_ciclista()$Participaciones
+  })
+
+  output$cor_victorias <- renderText({
+    stats_ciclista()$VictoriasGeneral
+  })
+
+  output$cor_podios <- renderText({
+    stats_ciclista()$Podios
+  })
+
+  output$cor_etapas_ganadas <- renderText({
+    stats_ciclista()$EtapasGanadas
+  })
+
+  output$cor_tabla <- renderTable({
+    datos_ciclista() %>%
+      mutate(Tiempo = ifelse(TipoResultado == "time", formatear_hms(TiempoTotalSegundos), NA),
+             Margen = ifelse(TipoResultado == "time", formatear_hms(DiferenciaSegundos), NA)) %>%
+      select(Edicion, Equipo, Puesto = PuestoFinal, Tiempo, Margen)
+  })
+
+  output$cor_puesto <- renderPlot({
+    d <- datos_ciclista()
+
+    plot(d$Edicion,
+         d$PuestoFinal,
+         type = "b",
+         pch = 19,
+         col = color_grafico,
+         bty = "n",
+         las = 1,
+         xlab = "Edición",
+         ylab = "Puesto final",
+         ylim = rev(range(d$PuestoFinal)))
+  })
+
+  output$cor_victorias_anio <- renderPlot({
+    nombre_ciclista <- datos_ciclista()$Nombre[1]
+
+    d <- detalle_etapas %>%
+      filter(GanadorEtapa == nombre_ciclista) %>%
+      group_by(Edicion) %>%
+      summarise(Victorias = n())
+
+    if (nrow(d) == 0) 
+      {plot(0, 0, type = "n", axes = FALSE, xlab = "", ylab = "")
+       text(0, 0, "Sin victorias de etapa")} 
+    else 
+      {plot(d$Edicion,
+            d$Victorias,
+            type = "h",
+            lwd = 6,
+            col = color_grafico,
+            bty = "n",
+            las = 1,
+            xlab = "Edición",
+            ylab = "Victorias")
+       points(d$Edicion, d$Victorias, pch = 19, col = color_grafico)}
+  })
+
+  # Pestaña Resumen
   datos_resumen <- reactive({
     req(input$res_anos)
     resumen_ediciones %>%
@@ -405,36 +519,15 @@ server <- function(input, output, session) {
        {tabla <- tabla %>% mutate(Media = round(Media, 2))}
 
       tabla}
-  }, striped = FALSE, hover = FALSE, bordered = FALSE, spacing = "s")
-
-  # Ciclistas
-  datos_ciclista <- reactive({
-    resultados_corredores %>%
-      filter(Nombre == input$cor_nombre) %>%
-      arrange(Edicion)
   })
 
-  stats_ciclista <- reactive({
-    d <- datos_ciclista()
-    nombre_ciclista <- d$Nombre[1]
-
-    data.frame(Participaciones = nrow(d),
-              VictoriasGeneral = sum(d$PuestoFinal == 1),
-              Podios = sum(d$PuestoFinal <= 3),
-              EtapasGanadas = sum(etapas_por_ciclista$EtapasGanadas[etapas_por_ciclista$GanadorEtapa == nombre_ciclista]))
-  })
-
-  # Análisis gráfico
-  datos_graf <- reactive({
-    req(input$graf_anios)
-    d <- resumen_ediciones
-    d[d$Edicion >= input$graf_anios[1] & d$Edicion <= input$graf_anios[2], ]
-  })
-
+  # Pestaña Análisis gráfico
   output$graf_tendencia <- renderPlot({
     variable <- input$graf_tend_var
 
-    d <- datos_graf()
+    d <- resumen_ediciones %>%
+      filter(Edicion >= input$graf_anios_tend[1],
+             Edicion <= input$graf_anios_tend[2])
     d <- d[!is.na(d[[variable]]), ]
     etiqueta <- names(variables_tendencia)[variables_tendencia == variable]
 
@@ -442,6 +535,9 @@ server <- function(input, output, session) {
          d[[variable]],
          type = "b",
          pch = 19,
+         col = color_grafico,
+         bty = "n",
+         las = 1,
          xlab = "Edición",
          ylab = etiqueta,
          main = etiqueta)
@@ -451,7 +547,9 @@ server <- function(input, output, session) {
     variable_x <- input$graf_expl_x
     variable_y <- input$graf_expl_y
 
-    d <- datos_graf()
+    d <- resumen_ediciones %>%
+      filter(Edicion >= input$graf_anios_expl[1],
+             Edicion <= input$graf_anios_expl[2])
     d <- d[!is.na(d[[variable_x]]) & !is.na(d[[variable_y]]), ]
 
     etiqueta_x <- names(variables_resumen)[variables_resumen == variable_x]
@@ -460,18 +558,19 @@ server <- function(input, output, session) {
     plot(d[[variable_x]],
          d[[variable_y]],
          pch = 19,
-         col = "steelblue",
+         col = color_grafico,
+         bty = "n",
+         las = 1,
          xlab = etiqueta_x,
          ylab = etiqueta_y)
-
-    if (isTRUE(input$graf_linea) && nrow(d) >= 3 && sd(d[[variable_x]]) > 0) 
-      {abline(lm(d[[variable_y]] ~ d[[variable_x]]), col = "red", lwd = 2, lty = 2)}
   })
 
   output$graf_distribucion <- renderPlot({
     variable <- input$graf_dist_var
 
-    d <- datos_graf()
+    d <- resumen_ediciones %>%
+      filter(Edicion >= input$graf_anios_dist[1],
+             Edicion <= input$graf_anios_dist[2])
     d <- d[!is.na(d[[variable]]), ]
 
     etiqueta <- names(variables_resumen)[variables_resumen == variable]
@@ -479,69 +578,12 @@ server <- function(input, output, session) {
     hist(d[[variable]],
          main = etiqueta,
          xlab = etiqueta,
-         col = "steelblue",
-         border = "white")
+         col = color_grafico,
+         border = "white",
+         las = 1)
   })
 
-  output$cor_participaciones <- renderText({
-    stats_ciclista()$Participaciones
-  })
-
-  output$cor_victorias <- renderText({
-    stats_ciclista()$VictoriasGeneral
-  })
-
-  output$cor_podios <- renderText({
-    stats_ciclista()$Podios
-  })
-
-  output$cor_etapas_ganadas <- renderText({
-    stats_ciclista()$EtapasGanadas
-  })
-
-  output$cor_tabla <- renderTable({
-    datos_ciclista() %>%
-      mutate(Tiempo = ifelse(TipoResultado == "time", formatear_hms(TiempoTotalSegundos), NA),
-             Margen = ifelse(TipoResultado == "time", formatear_hms(DiferenciaSegundos), NA)) %>%
-      select(Edicion, Equipo, Puesto = PuestoFinal, Tiempo, Margen)
-  }, striped = FALSE, hover = FALSE, bordered = FALSE, spacing = "s")
-
-  output$cor_puesto <- renderPlot({
-    d <- datos_ciclista()
-
-    plot(d$Edicion,
-         d$PuestoFinal,
-         type = "b",
-         pch = 19,
-         xlab = "Edición",
-         ylab = "Puesto final",
-         ylim = rev(range(d$PuestoFinal)),
-         main = "Puesto en la general")
-  })
-
-  output$cor_victorias_anio <- renderPlot({
-    nombre_ciclista <- datos_ciclista()$Nombre[1]
-
-    d <- detalle_etapas %>%
-      filter(GanadorEtapa == nombre_ciclista) %>%
-      group_by(Edicion) %>%
-      summarise(Victorias = n())
-
-    if (nrow(d) == 0) 
-      {plot(0, 0, type = "n", axes = FALSE, xlab = "", ylab = "")
-       text(0, 0, "Sin victorias de etapa")} 
-    else 
-      {plot(d$Edicion,
-            d$Victorias,
-            type = "h",
-            lwd = 6,
-            xlab = "Edición",
-            ylab = "Victorias",
-            main = "Victorias de etapa por año")
-       points(d$Edicion, d$Victorias, pch = 19)}
-  })
-
-  # Datos
+  # Pestaña Datos
   datos_descarga <- reactive({
     if (input$dat_conjunto == "Corredores") 
      {d <- resultados_corredores} 
@@ -566,7 +608,7 @@ server <- function(input, output, session) {
   output$dat_tabla <- renderTable({
     req(input$dat_filas)
     head(datos_descarga(), input$dat_filas)
-  }, striped = FALSE, hover = FALSE, bordered = FALSE, spacing = "s")
+  })
 
   output$dat_descarga <- downloadHandler(
     filename = function() 
