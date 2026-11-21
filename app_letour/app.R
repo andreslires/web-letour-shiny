@@ -64,19 +64,12 @@ etapas_por_ciclista <- detalle_etapas %>%
   summarise(EtapasGanadas = n())
 
 # Variables para los selectInput
-variables_resumen <- c("Distancia total (km)" = "DistanciaTotalEdicion",
-                       "Número de etapas" = "NumeroEtapas",
-                       "Participantes" = "NumeroParticipantes",
-                       "Velocidad media del ganador (km/h)" = "VelocidadMediaGanador",
-                       "Margen del ganador (h:mm:ss)" = "MargenGanadorMinutos",
-                       "Número de equipos" = "NumeroEquipos")
-
-variables_tendencia <- c("Participantes" = "NumeroParticipantes",
-                         "Velocidad media del ganador (km/h)" = "VelocidadMediaGanador",
-                         "Distancia total (km)" = "DistanciaTotalEdicion",
-                         "Número de etapas" = "NumeroEtapas",
-                         "Margen del ganador (min)" = "MargenGanadorMinutos"
-)
+variables <- c("Distancia total (km)" = "DistanciaTotalEdicion",
+               "Número de etapas" = "NumeroEtapas",
+               "Participantes" = "NumeroParticipantes",
+               "Número de equipos" = "NumeroEquipos",
+               "Velocidad media del ganador (km/h)" = "VelocidadMediaGanador",
+               "Margen del ganador (min)" = "MargenGanadorMinutos")
 
 # Rango de ediciones para los sliders
 rango_ediciones <- range(resumen_ediciones$Edicion)
@@ -84,6 +77,10 @@ rango_ediciones <- range(resumen_ediciones$Edicion)
 # Colores de los gráficos (los mismos que en estilo.css)
 color_grafico <- "#2a2e35"
 color_linea <- "#636873"
+
+# Marcas de los ejes solo en números enteros (años, puestos, victorias)
+marcas_enteras <- function(x) 
+                   {unique(round(pretty(x)))}
 
 # Función para formatear los tiempos
 formatear_hms <- function(segundos) 
@@ -127,9 +124,9 @@ ui <- navbarPage(
       sidebarPanel(width = 3,
         selectInput(inputId = "cor_nombre",
                     label = "Ciclista",
-                    choices = unique(resultados_corredores$Nombre),
+                    choices = sort(unique(resultados_corredores$Nombre)),
                     selected = "TADEJ POGACAR"),
-        helpText("Selecciona un ciclista para ver su ficha y sus participaciones.")),
+        helpText("Escribe el nombre del ciclista para buscarlo (por ejemplo, MERCKX) y verás su ficha y sus participaciones.")),
 
       mainPanel(width = 9,
         h4("Ficha del ciclista"),
@@ -164,7 +161,7 @@ ui <- navbarPage(
                     sep = ""),
         selectInput(inputId = "res_var",
                     label = "Variable",
-                    choices = variables_resumen,
+                    choices = variables,
                     selected = "DistanciaTotalEdicion"),
         radioButtons(inputId = "res_grupo",
                      label = "Agrupar ediciones",
@@ -206,7 +203,7 @@ ui <- navbarPage(
                     sep = ""),
         selectInput(inputId = "graf_tend_var",
                     label = "Variable",
-                    choices = variables_tendencia),
+                    choices = variables),
         helpText("Elige el periodo y la variable cuya evolución quieres ver.")),
 
       mainPanel(width = 9,
@@ -225,11 +222,11 @@ ui <- navbarPage(
                     sep = ""),
         selectInput(inputId = "graf_expl_x",
                     label = "Variable X",
-                    choices = variables_resumen,
+                    choices = variables,
                     selected = "DistanciaTotalEdicion"),
         selectInput(inputId = "graf_expl_y",
                     label = "Variable Y",
-                    choices = variables_resumen,
+                    choices = variables,
                     selected = "VelocidadMediaGanador"),
         helpText("Elige el periodo y dos variables para ver su relación.")),
 
@@ -249,7 +246,7 @@ ui <- navbarPage(
                     sep = ""),
         selectInput(inputId = "graf_dist_var",
                     label = "Variable",
-                    choices = variables_resumen,
+                    choices = variables,
                     selected = "NumeroParticipantes"),
         helpText("Elige el periodo y la variable cuya distribución quieres ver.")),
 
@@ -410,10 +407,13 @@ server <- function(input, output, session) {
          pch = 19,
          col = color_grafico,
          bty = "n",
-         las = 1,
+         xaxt = "n",
+         yaxt = "n",
          xlab = "Edición",
          ylab = "Puesto final",
          ylim = rev(range(d$PuestoFinal)))
+    axis(1, at = marcas_enteras(d$Edicion))
+    axis(2, at = marcas_enteras(d$PuestoFinal), las = 1)
   })
 
   output$cor_victorias_anio <- renderPlot({
@@ -434,15 +434,17 @@ server <- function(input, output, session) {
             lwd = 6,
             col = color_grafico,
             bty = "n",
-            las = 1,
+            xaxt = "n",
+            yaxt = "n",
             xlab = "Edición",
             ylab = "Victorias")
-       points(d$Edicion, d$Victorias, pch = 19, col = color_grafico)}
+       points(d$Edicion, d$Victorias, pch = 19, col = color_grafico)
+       axis(1, at = marcas_enteras(d$Edicion))
+       axis(2, at = marcas_enteras(d$Victorias), las = 1)}
   })
 
   # Pestaña Resumen
   datos_resumen <- reactive({
-    req(input$res_anos)
     resumen_ediciones %>%
       filter(Edicion >= input$res_anos[1],
              Edicion <= input$res_anos[2])
@@ -454,7 +456,7 @@ server <- function(input, output, session) {
     if (nrow(d) == 0) 
     {"No hay ediciones en el rango seleccionado."} 
     else 
-    {nombre_variable <- names(variables_resumen)[variables_resumen == input$res_var]
+    {nombre_variable <- names(variables)[variables == input$res_var]
      paste0("Estudiamos la variable ", nombre_variable, " en ", nrow(d), " ediciones entre ", 
            min(d$Edicion), " y ", max(d$Edicion), ".")}
   })
@@ -467,12 +469,7 @@ server <- function(input, output, session) {
     if (length(x) == 0) 
      {valores <- rep("-", 4)} 
     else
-     {valores <- c(min(x), mean(x), max(x), sd(x))
-
-      if (input$res_var == "MargenGanadorMinutos") 
-       {valores <- formatear_hms(valores * 60)} 
-      else 
-       {valores <- round(valores, 2)}}
+     {valores <- round(c(min(x), mean(x), max(x), sd(x)), 2)}
 
     valores
   })
@@ -507,18 +504,11 @@ server <- function(input, output, session) {
      {d <- datos_resumen()
       d$Valor <- d[[input$res_var]]
 
-      tabla <- d %>%
+      d %>%
         mutate(Decada = paste0(floor(Edicion / 10) * 10, "s")) %>%
         group_by(Decada) %>%
         summarise(Ediciones = n(),
-                  Media = mean(Valor, na.rm = TRUE))
-
-      if (input$res_var == "MargenGanadorMinutos") 
-       {tabla <- tabla %>% mutate(Media = formatear_hms(Media * 60))} 
-      else 
-       {tabla <- tabla %>% mutate(Media = round(Media, 2))}
-
-      tabla}
+                  Media = round(mean(Valor, na.rm = TRUE), 2))}
   })
 
   # Pestaña Análisis gráfico
@@ -529,7 +519,7 @@ server <- function(input, output, session) {
       filter(Edicion >= input$graf_anios_tend[1],
              Edicion <= input$graf_anios_tend[2])
     d <- d[!is.na(d[[variable]]), ]
-    etiqueta <- names(variables_tendencia)[variables_tendencia == variable]
+    etiqueta <- names(variables)[variables == variable]
 
     plot(d$Edicion,
          d[[variable]],
@@ -538,9 +528,11 @@ server <- function(input, output, session) {
          col = color_grafico,
          bty = "n",
          las = 1,
+         xaxt = "n",
          xlab = "Edición",
          ylab = etiqueta,
          main = etiqueta)
+    axis(1, at = marcas_enteras(d$Edicion))
   })
 
   output$graf_explorador <- renderPlot({
@@ -552,8 +544,8 @@ server <- function(input, output, session) {
              Edicion <= input$graf_anios_expl[2])
     d <- d[!is.na(d[[variable_x]]) & !is.na(d[[variable_y]]), ]
 
-    etiqueta_x <- names(variables_resumen)[variables_resumen == variable_x]
-    etiqueta_y <- names(variables_resumen)[variables_resumen == variable_y]
+    etiqueta_x <- names(variables)[variables == variable_x]
+    etiqueta_y <- names(variables)[variables == variable_y]
 
     plot(d[[variable_x]],
          d[[variable_y]],
@@ -573,7 +565,7 @@ server <- function(input, output, session) {
              Edicion <= input$graf_anios_dist[2])
     d <- d[!is.na(d[[variable]]), ]
 
-    etiqueta <- names(variables_resumen)[variables_resumen == variable]
+    etiqueta <- names(variables)[variables == variable]
 
     hist(d[[variable]],
          main = etiqueta,
