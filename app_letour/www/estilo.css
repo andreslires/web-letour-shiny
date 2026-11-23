@@ -33,39 +33,40 @@ h2, h3, h4,
 
 /* Barra de navegación */
 .navbar-default {
-  background-color: var(--negro);
+  background-color: var(--blanco);
   border: none;
-  border-bottom: 2px solid var(--amarillo);
+  border-bottom: 1px solid var(--linea);
 }
 
 .navbar-default .navbar-brand,
 .navbar-default .navbar-brand:hover {
-  color: var(--blanco);
+  color: var(--negro);
   font-size: 22px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 3px;
 }
 
-.marca {
-  color: var(--amarillo);
-  font-weight: bold;
-}
-
+/* Pestañas con el mismo estilo que los títulos h4 */
 .navbar-default .navbar-nav > li > a {
-  color: var(--blanco);
+  color: var(--gris);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .navbar-default .navbar-nav > li > a:hover {
-  color: var(--amarillo);
+  color: var(--negro);
 }
 
 /* Pestaña actual */
 .navbar-default .navbar-nav > .active > a,
 .navbar-default .navbar-nav > .active > a:hover,
 .navbar-default .navbar-nav > .active > a:focus {
-  color: var(--blanco);
+  color: var(--negro);
   background-color: transparent;
-  box-shadow: inset 0 -3px 0 var(--amarillo);
+  box-shadow: inset 0 -3px 0 var(--negro);
 }
 
 /* Títulos */
@@ -104,9 +105,12 @@ h4 {
   margin: 0 0 20px;
 }
 
+/* Parte del título resaltada con un subrayado grueso amarillo */
 .resaltado {
-  background-color: var(--amarillo);
-  padding: 0 8px;
+  text-decoration: underline;
+  text-decoration-color: var(--amarillo);
+  text-decoration-thickness: 8px;
+  text-underline-offset: 6px;
 }
 
 .portada p {
@@ -182,20 +186,6 @@ input[type="checkbox"] {
   color: var(--amarillo);
 }
 
-/* Botones */
-.btn-default {
-  background-color: var(--amarillo);
-  color: var(--negro);
-  border: none;
-  font-weight: bold;
-}
-
-.btn-default:hover,
-.btn-default:focus {
-  background-color: var(--negro);
-  color: var(--amarillo);
-}
-
 /* Esquinas rectas en todo */
 .well,
 .btn,
@@ -236,4 +226,35 @@ table tbody tr:hover {
 .centrado table {
   margin: 0 auto;
   text-align: center;
+}
+
+/* Pie de página */
+.pie {
+  max-width: 1200px;
+  margin: 60px auto 0;
+  padding: 20px 15px 30px;
+  border-top: 1px solid var(--linea);
+  color: var(--gris);
+  font-size: 12px;
+}
+
+.pie-enlaces {
+  text-align: right;
+}
+
+.pie-enlaces a {
+  margin-left: 18px;
+}
+
+.pie-enlaces i {
+  margin-right: 5px;
+}
+
+.pie a {
+  color: var(--negro);
+}
+
+.pie a:hover {
+  color: var(--gris);
+  text-decoration: none;
 }

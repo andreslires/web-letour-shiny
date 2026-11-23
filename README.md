@@ -1,4 +1,4 @@
-# Tour de Francia Analytics
+# TDF Analytics
 
 Aplicación Shiny para explorar la historia del Tour de Francia masculino (1903–2026):
 ediciones, ciclistas y etapas, con resúmenes numéricos, análisis gráfico y descarga de datos.
@@ -8,7 +8,7 @@ Trabajo de la asignatura *Análisis Exploratorio de Datos* (Máster en Técnicas
 ## Ejecutar la aplicación
 
 ```r
-install.packages(c("shiny", "dplyr"))
+install.packages(c("shiny", "dplyr", "ggplot2"))
 shiny::runApp("app_letour")
 ```
 

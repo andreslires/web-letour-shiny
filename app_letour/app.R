@@ -1,5 +1,6 @@
 library(shiny)
 library(dplyr)
+library(ggplot2)
 
 # Fuera del server ----------------------------------------------------------------------------------------
 
@@ -55,7 +56,10 @@ resumen_ediciones <- resultados_corredores %>%
                                         NA),
          MargenGanadorMinutos = ifelse(TipoResultado == "time",
                                        MargenGanadorSegundos / 60,
-                                       NA))
+                                       NA),
+         Epoca = factor(ifelse(Edicion < 1940, "Hasta 1939",
+                        ifelse(Edicion < 1990, "1947-1989", "Desde 1990")),
+                        levels = c("Hasta 1939", "1947-1989", "Desde 1990")))
 
 # Etapas ganadas por ciclista
 etapas_por_ciclista <- detalle_etapas %>%
@@ -77,10 +81,18 @@ rango_ediciones <- range(resumen_ediciones$Edicion)
 # Colores de los gráficos (los mismos que en estilo.css)
 color_grafico <- "#2a2e35"
 color_linea <- "#636873"
+color_suavizado <- "#FFFF00"
+colores_epoca <- c("Hasta 1939" = "#ffffff",
+                   "1947-1989" = "#FFFF00",
+                   "Desde 1990" = "#1c1f24")
+
+# Periodos sin Tour por las guerras mundiales (para sombrearlos en los gráficos)
+guerras <- data.frame(Inicio = c(1914.5, 1939.5),
+                      Fin = c(1918.5, 1946.5))
 
 # Marcas de los ejes solo en números enteros (años, puestos, victorias)
-marcas_enteras <- function(x) 
-                   {unique(round(pretty(x)))}
+marcas_enteras <- function(limites) 
+                   {unique(round(pretty(limites)))}
 
 # Función para formatear los tiempos
 formatear_hms <- function(segundos) 
@@ -93,9 +105,16 @@ formatear_hms <- function(segundos)
 # Interfaz ---------------------------------------------------------------------------------------------------------
 
 ui <- navbarPage(
-  title = span(span("TDF", class = "marca"), "Analytics"),
-  windowTitle = "TDF Analytics",
+  title = "TDF Analytics",
   header = tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "estilo.css")),
+  footer = div(class = "pie",
+               fluidRow(column(8, p("Datos de ",
+                                    a("LeTourDataSet", href = "https://github.com/thomascamminady/LeTourDataSet", target = "_blank"))),
+                        column(4, p(class = "pie-enlaces",
+                                    "Andrés Lires",
+                                    a(icon("github"), "GitHub", href = "https://github.com/andreslires", target = "_blank"),
+                                    a(icon("linkedin"), "LinkedIn", href = "https://www.linkedin.com/in/andres-lires/", target = "_blank"),
+                                    a(icon("globe"), "Web personal", href = "https://andreslires.github.io/", target = "_blank"))))),
 
   # Pestaña Inicio
   tabPanel(
@@ -204,7 +223,10 @@ ui <- navbarPage(
         selectInput(inputId = "graf_tend_var",
                     label = "Variable",
                     choices = variables),
-        helpText("Elige el periodo y la variable cuya evolución quieres ver.")),
+        checkboxInput(inputId = "graf_suavizado",
+                      label = "Mostrar tendencia suavizada",
+                      value = FALSE),
+        helpText("Elige el periodo y la variable cuya evolución quieres ver. Las zonas sombreadas son los años sin Tour por las guerras mundiales.")),
 
       mainPanel(width = 9,
         h4("1. Tendencias"),
@@ -228,7 +250,7 @@ ui <- navbarPage(
                     label = "Variable Y",
                     choices = variables,
                     selected = "VelocidadMediaGanador"),
-        helpText("Elige el periodo y dos variables para ver su relación.")),
+        helpText("Elige el periodo y dos variables para ver su relación. El color indica la época de cada edición.")),
 
       mainPanel(width = 9,
         h4("2. Explorador"),
@@ -248,7 +270,11 @@ ui <- navbarPage(
                     label = "Variable",
                     choices = variables,
                     selected = "NumeroParticipantes"),
-        helpText("Elige el periodo y la variable cuya distribución quieres ver.")),
+        radioButtons(inputId = "graf_dist_tipo",
+                     label = "Tipo de gráfico",
+                     choices = c("Cajas por época", "Histograma"),
+                     selected = "Cajas por época"),
+        helpText("Elige el periodo y la variable cuya distribución quieres ver. Con las cajas se compara entre épocas.")),
 
       mainPanel(width = 9,
         h4("3. Distribución"),
@@ -304,37 +330,48 @@ server <- function(input, output, session) {
 
   # Pestaña Inicio
   output$ini_general_plot <- renderPlot({
-    d <- resultados_corredores %>%
-         filter(PuestoFinal == 1) %>%
-         group_by(Ciclista = Nombre) %>%
-         summarise(Títulos = n()) %>%
-         arrange(desc(Títulos), Ciclista) %>%
-         head(5)
+    top <- resultados_corredores %>%
+           filter(PuestoFinal == 1) %>%
+           group_by(Ciclista = Nombre) %>%
+           summarise(Títulos = n()) %>%
+           arrange(desc(Títulos), Ciclista) %>%
+           head(5)
 
-    par(mar = c(3, 8, 2, 1))
-    barplot(rev(d$Títulos),
-            names.arg = rev(d$Ciclista),
-            horiz = TRUE,
-            las = 1,
-            col = color_grafico,
-            border = NA,
-            xlab = "Títulos")
+    d <- resultados_corredores %>%
+         filter(PuestoFinal == 1, Nombre %in% top$Ciclista) %>%
+         mutate(Ciclista = factor(Nombre, levels = rev(top$Ciclista)))
+
+    top <- top %>%
+           mutate(Ciclista = factor(Ciclista, levels = rev(Ciclista)))
+
+    ggplot(d, aes(y = Ciclista)) +
+      geom_bar(fill = color_grafico) +
+      geom_text(data = top, aes(x = Títulos, y = Ciclista, label = Títulos),
+                hjust = 1.5, colour = "white", fontface = "bold") +
+      scale_x_continuous(breaks = marcas_enteras) +
+      labs(x = "Títulos", y = NULL) +
+      theme_minimal()
   })
 
   output$ini_etapas_plot <- renderPlot({
-    d <- etapas_por_ciclista %>%
-         rename(Ciclista = GanadorEtapa, EtapasGanadas = EtapasGanadas) %>%
-         arrange(desc(EtapasGanadas), Ciclista) %>%
-         head(5)
+    top <- etapas_por_ciclista %>%
+           arrange(desc(EtapasGanadas), GanadorEtapa) %>%
+           head(5)
 
-    par(mar = c(3, 8, 2, 1))
-    barplot(rev(d$EtapasGanadas),
-            names.arg = rev(d$Ciclista),
-            horiz = TRUE,
-            las = 1,
-            col = color_grafico,
-            border = NA,
-            xlab = "Etapas ganadas")
+    d <- detalle_etapas %>%
+         filter(GanadorEtapa %in% top$GanadorEtapa) %>%
+         mutate(Ciclista = factor(GanadorEtapa, levels = rev(top$GanadorEtapa)))
+
+    top <- top %>%
+           mutate(Ciclista = factor(GanadorEtapa, levels = rev(GanadorEtapa)))
+
+    ggplot(d, aes(y = Ciclista)) +
+      geom_bar(fill = color_grafico) +
+      geom_text(data = top, aes(x = EtapasGanadas, y = Ciclista, label = EtapasGanadas),
+                hjust = 1.5, colour = "white", fontface = "bold") +
+      scale_x_continuous(breaks = marcas_enteras) +
+      labs(x = "Etapas ganadas", y = NULL) +
+      theme_minimal()
   })
 
   output$ini_amarillo <- renderTable({
@@ -401,46 +438,32 @@ server <- function(input, output, session) {
   output$cor_puesto <- renderPlot({
     d <- datos_ciclista()
 
-    plot(d$Edicion,
-         d$PuestoFinal,
-         type = "b",
-         pch = 19,
-         col = color_grafico,
-         bty = "n",
-         xaxt = "n",
-         yaxt = "n",
-         xlab = "Edición",
-         ylab = "Puesto final",
-         ylim = rev(range(d$PuestoFinal)))
-    axis(1, at = marcas_enteras(d$Edicion))
-    axis(2, at = marcas_enteras(d$PuestoFinal), las = 1)
+    ggplot(d, aes(x = Edicion, y = PuestoFinal)) +
+      geom_line(colour = color_grafico) +
+      geom_point(colour = color_grafico, size = 3) +
+      scale_x_continuous(breaks = marcas_enteras) +
+      scale_y_reverse(breaks = marcas_enteras) +
+      labs(x = "Edición", y = "Puesto final") +
+      theme_minimal()
   })
 
   output$cor_victorias_anio <- renderPlot({
     nombre_ciclista <- datos_ciclista()$Nombre[1]
 
     d <- detalle_etapas %>%
-      filter(GanadorEtapa == nombre_ciclista) %>%
-      group_by(Edicion) %>%
-      summarise(Victorias = n())
+      filter(GanadorEtapa == nombre_ciclista)
 
     if (nrow(d) == 0) 
-      {plot(0, 0, type = "n", axes = FALSE, xlab = "", ylab = "")
-       text(0, 0, "Sin victorias de etapa")} 
+      {ggplot() +
+         annotate(geom = "text", x = 0, y = 0, label = "Sin victorias de etapa", size = 6) +
+         theme_void()} 
     else 
-      {plot(d$Edicion,
-            d$Victorias,
-            type = "h",
-            lwd = 6,
-            col = color_grafico,
-            bty = "n",
-            xaxt = "n",
-            yaxt = "n",
-            xlab = "Edición",
-            ylab = "Victorias")
-       points(d$Edicion, d$Victorias, pch = 19, col = color_grafico)
-       axis(1, at = marcas_enteras(d$Edicion))
-       axis(2, at = marcas_enteras(d$Victorias), las = 1)}
+      {ggplot(d, aes(x = Edicion)) +
+         geom_bar(fill = color_grafico) +
+         scale_x_continuous(breaks = marcas_enteras) +
+         scale_y_continuous(breaks = marcas_enteras) +
+         labs(x = "Edición", y = "Victorias") +
+         theme_minimal()}
   })
 
   # Pestaña Resumen
@@ -518,21 +541,34 @@ server <- function(input, output, session) {
     d <- resumen_ediciones %>%
       filter(Edicion >= input$graf_anios_tend[1],
              Edicion <= input$graf_anios_tend[2])
-    d <- d[!is.na(d[[variable]]), ]
+    d$Valor <- d[[variable]]
+    d <- d %>%
+      filter(!is.na(Valor)) %>%
+      mutate(Tramo = cumsum(c(1, diff(Edicion) > 1)))
     etiqueta <- names(variables)[variables == variable]
 
-    plot(d$Edicion,
-         d[[variable]],
-         type = "b",
-         pch = 19,
-         col = color_grafico,
-         bty = "n",
-         las = 1,
-         xaxt = "n",
-         xlab = "Edición",
-         ylab = etiqueta,
-         main = etiqueta)
-    axis(1, at = marcas_enteras(d$Edicion))
+    # Guerras que caen dentro del periodo elegido (recortadas a ese periodo)
+    guerras_periodo <- guerras %>%
+      filter(Fin >= input$graf_anios_tend[1],
+             Inicio <= input$graf_anios_tend[2]) %>%
+      mutate(Inicio = pmax(Inicio, input$graf_anios_tend[1]),
+             Fin = pmin(Fin, input$graf_anios_tend[2]))
+
+    grafico <- ggplot(d) +
+      geom_rect(data = guerras_periodo, aes(xmin = Inicio, xmax = Fin),
+                ymin = -Inf, ymax = Inf, fill = color_linea, alpha = 0.15) +
+      geom_line(aes(x = Edicion, y = Valor, group = Tramo), colour = color_grafico) +
+      geom_point(aes(x = Edicion, y = Valor), colour = color_grafico) +
+      scale_x_continuous(breaks = marcas_enteras) +
+      labs(x = "Edición", y = etiqueta) +
+      theme_minimal()
+
+    if (input$graf_suavizado) 
+     {grafico <- grafico + geom_smooth(aes(x = Edicion, y = Valor), method = "loess", formula = y ~ x,
+                           colour = color_suavizado, fill = color_suavizado, alpha = 0.3,
+                           linewidth = 1.5)}
+
+    grafico
   })
 
   output$graf_explorador <- renderPlot({
@@ -542,19 +578,19 @@ server <- function(input, output, session) {
     d <- resumen_ediciones %>%
       filter(Edicion >= input$graf_anios_expl[1],
              Edicion <= input$graf_anios_expl[2])
-    d <- d[!is.na(d[[variable_x]]) & !is.na(d[[variable_y]]), ]
+    d$X <- d[[variable_x]]
+    d$Y <- d[[variable_y]]
+    d <- d %>% filter(!is.na(X), !is.na(Y))
 
     etiqueta_x <- names(variables)[variables == variable_x]
     etiqueta_y <- names(variables)[variables == variable_y]
 
-    plot(d[[variable_x]],
-         d[[variable_y]],
-         pch = 19,
-         col = color_grafico,
-         bty = "n",
-         las = 1,
-         xlab = etiqueta_x,
-         ylab = etiqueta_y)
+    ggplot(d, aes(x = X, y = Y, fill = Epoca)) +
+      geom_point(shape = 21, colour = color_grafico, size = 3.5) +
+      scale_fill_manual(values = colores_epoca) +
+      labs(x = etiqueta_x, y = etiqueta_y, fill = "Época") +
+      theme_minimal() +
+      theme(legend.position = "bottom")
   })
 
   output$graf_distribucion <- renderPlot({
@@ -563,16 +599,23 @@ server <- function(input, output, session) {
     d <- resumen_ediciones %>%
       filter(Edicion >= input$graf_anios_dist[1],
              Edicion <= input$graf_anios_dist[2])
-    d <- d[!is.na(d[[variable]]), ]
+    d$Valor <- d[[variable]]
+    d <- d %>% filter(!is.na(Valor))
 
     etiqueta <- names(variables)[variables == variable]
 
-    hist(d[[variable]],
-         main = etiqueta,
-         xlab = etiqueta,
-         col = color_grafico,
-         border = "white",
-         las = 1)
+    if (input$graf_dist_tipo == "Histograma") 
+     {ggplot(d, aes(x = Valor)) +
+        geom_histogram(bins = 20, fill = color_grafico, colour = "white") +
+        labs(x = etiqueta, y = "Ediciones") +
+        theme_minimal()} 
+    else 
+     {ggplot(d, aes(x = Epoca, y = Valor, fill = Epoca)) +
+        geom_boxplot(colour = color_grafico, alpha = 0.4) +
+        scale_fill_manual(values = colores_epoca) +
+        labs(x = "Época", y = etiqueta) +
+        theme_minimal() +
+        theme(legend.position = "none")}
   })
 
   # Pestaña Datos
