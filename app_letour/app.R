@@ -1,6 +1,7 @@
 library(shiny)
 library(dplyr)
 library(ggplot2)
+library(plotly)
 
 # Fuera del server ----------------------------------------------------------------------------------------
 
@@ -211,7 +212,7 @@ ui <- navbarPage(
 
       mainPanel(width = 9,
         h4("1. Tendencias"),
-        plotOutput("graf_tendencia"))
+        plotlyOutput("graf_tendencia"))
     ),
 
     sidebarLayout(
@@ -235,7 +236,7 @@ ui <- navbarPage(
 
       mainPanel(width = 9,
         h4("2. Explorador"),
-        plotOutput("graf_explorador"))
+        plotlyOutput("graf_explorador"))
     ),
 
     sidebarLayout(
@@ -259,7 +260,7 @@ ui <- navbarPage(
 
       mainPanel(width = 9,
         h4("3. Distribución"),
-        plotOutput("graf_distribucion"))
+        plotlyOutput("graf_distribucion"))
     )
   ),
 
@@ -325,8 +326,8 @@ ui <- navbarPage(
                  column(3, div(class = "cifra", strong(textOutput("cor_podios")), p("Podios"))),
                  column(3, div(class = "cifra", strong(textOutput("cor_etapas_ganadas")), p("Etapas ganadas")))),
 
-        fluidRow(column(6, h4("Puesto en la general"), plotOutput("cor_puesto")),
-                 column(6, h4("Victorias de etapa por año"), plotOutput("cor_victorias_anio"))),
+        fluidRow(column(6, h4("Puesto en la general"), plotlyOutput("cor_puesto")),
+                 column(6, h4("Victorias de etapa por año"), plotlyOutput("cor_victorias_anio"))),
 
         h4("Historial de participaciones"),
         tableOutput("cor_tabla")
@@ -501,7 +502,7 @@ server <- function(input, output, session) {
   })
 
   # Pestaña Análisis gráfico
-  output$graf_tendencia <- renderPlot({
+  output$graf_tendencia <- renderPlotly({
     variable <- input$graf_tend_var
 
     d <- resumen_ediciones %>%
@@ -554,10 +555,10 @@ server <- function(input, output, session) {
      {grafico <- grafico + geom_smooth(aes(x = Edicion, y = Valor), method = "loess", formula = y ~ x,
                            colour = color_suavizado, fill = color_suavizado, alpha = 0.3)}
 
-    grafico
+    ggplotly(grafico)
   })
 
-  output$graf_explorador <- renderPlot({
+  output$graf_explorador <- renderPlotly({
     variable_x <- input$graf_expl_x
     variable_y <- input$graf_expl_y
 
@@ -579,10 +580,10 @@ server <- function(input, output, session) {
       theme_minimal() +
       tema_ejes
 
-    grafico
+    ggplotly(grafico)
   })
 
-  output$graf_distribucion <- renderPlot({
+  output$graf_distribucion <- renderPlotly({
     variable <- input$graf_dist_var
 
     d <- resumen_ediciones %>%
@@ -607,7 +608,7 @@ server <- function(input, output, session) {
         theme_minimal() +
         tema_ejes}
 
-    grafico
+    ggplotly(grafico)
   })
 
   # Pestaña Análisis estadístico
@@ -741,7 +742,7 @@ server <- function(input, output, session) {
       select(Edicion, Equipo, Puesto = PuestoFinal, Tiempo, Margen)
   })
 
-  output$cor_puesto <- renderPlot({
+  output$cor_puesto <- renderPlotly({
     d <- datos_ciclista()
 
     # Marcas del eje Y: números redondos entre 1 y el peor puesto, sin decimales ni puesto 0
@@ -757,10 +758,10 @@ server <- function(input, output, session) {
       tema_ejes +
       theme(axis.text.x = element_text(angle = 90, hjust = 1))
 
-    grafico
+    ggplotly(grafico)
   })
 
-  output$cor_victorias_anio <- renderPlot({
+  output$cor_victorias_anio <- renderPlotly({
     d <- detalle_etapas %>%
       filter(GanadorEtapa == input$cor_nombre)
 
@@ -776,7 +777,7 @@ server <- function(input, output, session) {
       tema_ejes +
       theme(axis.text.x = element_text(angle = 90, hjust = 1))
 
-    grafico
+    ggplotly(grafico)
   })
 
   # Pestaña Datos
