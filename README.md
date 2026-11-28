@@ -6,7 +6,7 @@
 [![Plotly](https://img.shields.io/badge/Plotly-Interactive-3F4F75?style=flat&logo=plotly&logoColor=white)](https://plotly.com/r/)
 [![Posit Connect Cloud](https://img.shields.io/badge/Deploy-Posit_Connect_Cloud-447099?style=flat&logo=posit&logoColor=white)](https://connect.posit.cloud/)
 
-Aplicación web en **R Shiny** para explorar y analizar la **historia del Tour de Francia (1903–2026)**: 113 ediciones, más de 3.600 ciclistas y 2.400 etapas, con resúmenes numéricos, gráficos interactivos y un modelo de regresión.
+Aplicación web en **R Shiny** para explorar y analizar la **historia del Tour de Francia (1903-2026)**: 113 ediciones, más de 3.600 ciclistas y 2.400 etapas, con resúmenes numéricos, gráficos interactivos y un modelo de regresión.
 
 > **Demo online:** [https://andreslires-tdf-analytics.share.connect.posit.cloud/](https://andreslires-tdf-analytics.share.connect.posit.cloud/)
 
