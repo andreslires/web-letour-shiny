@@ -592,9 +592,10 @@ server <- function(input, output, session) {
     etiqueta <- names(variables)[variables == variable]
 
     if (input$graf_dist_tipo == "Histograma") 
-     {grafico <- ggplot(d, aes(x = Valor)) +
-        geom_histogram(bins = 20, fill = color_grafico, colour = "white") +
-        labs(x = toupper(etiqueta), y = "EDICIONES") +
+     {grafico <- ggplot(d, aes(x = Valor, fill = Epoca)) +
+        geom_histogram(bins = 20, colour = color_grafico) +
+        scale_fill_manual(values = colores_epoca) +
+        labs(x = toupper(etiqueta), y = "EDICIONES", fill = "ÉPOCA") +
         theme_minimal() +
         tema_ejes} 
     else 
