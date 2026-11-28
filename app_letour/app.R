@@ -87,7 +87,6 @@ colores_epoca <- c("Hasta 1939" = "#ffffff",
                    "1947-1989" = "#FFFF00",
                    "Desde 1990" = "#1c1f24")
 
-# Títulos de los ejes en gris y algo más pequeños, como las cabeceras de las tablas
 tema_ejes <- theme(axis.title = element_text(colour = color_linea, size = 10))
 
 # Periodos sin Tour por las guerras mundiales
@@ -516,14 +515,12 @@ server <- function(input, output, session) {
              Tramo = cumsum(diferencia_anios > 1))
     etiqueta <- names(variables)[variables == variable]
 
-    # Guerras que caen dentro del periodo elegido
     guerras_periodo <- guerras %>%
       filter(Fin >= input$graf_anios_tend[1],
              Inicio <= input$graf_anios_tend[2]) %>%
       mutate(Inicio = pmax(Inicio, input$graf_anios_tend[1]),
              Fin = pmin(Fin, input$graf_anios_tend[2]))
 
-    # Zona sombreada de cada guerra
     sombra_guerras <- if (nrow(guerras_periodo) > 0) 
                        {geom_rect(data = guerras_periodo, aes(xmin = Inicio, xmax = Fin),
                                   ymin = min(d$Valor), ymax = max(d$Valor),
@@ -531,7 +528,6 @@ server <- function(input, output, session) {
                       else 
                        {NULL}
 
-    # Nombre de cada guerra
     etiqueta_guerras <- if (nrow(guerras_periodo) > 0) 
                          {annotate(geom = "text",
                                    x = (guerras_periodo$Inicio + guerras_periodo$Fin) / 2,
@@ -745,7 +741,6 @@ server <- function(input, output, session) {
   output$cor_puesto <- renderPlotly({
     d <- datos_ciclista()
 
-    # Marcas del eje Y: números redondos entre 1 y el peor puesto, sin decimales ni puesto 0
     marcas_puesto <- unique(pmax(1, round(pretty(c(1, max(d$PuestoFinal))))))
 
     grafico <- ggplot(d, aes(x = Edicion, y = PuestoFinal)) +
@@ -765,7 +760,6 @@ server <- function(input, output, session) {
     d <- detalle_etapas %>%
       filter(GanadorEtapa == input$cor_nombre)
 
-    # Años de su carrera: los Tours que terminó y los años en que ganó alguna etapa
     anios <- sort(unique(c(datos_ciclista()$Edicion, d$Edicion)))
 
     grafico <- ggplot(d, aes(x = Edicion)) +
