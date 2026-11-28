@@ -253,8 +253,8 @@ ui <- navbarPage(
                     selected = "NumeroParticipantes"),
         radioButtons(inputId = "graf_dist_tipo",
                      label = "Tipo de gráfico",
-                     choices = c("Cajas por época", "Histograma"),
-                     selected = "Cajas por época"),
+                     choices = c("Histograma", "Cajas por época"),
+                     selected = "Histograma"),
         helpText("Elige el periodo y la variable cuya distribución quieres ver. Con las cajas se compara entre épocas.")),
 
       mainPanel(width = 9,
