@@ -1,16 +1,13 @@
-# Material de clase y notas personales (no se publican)
+# Material de clase y notas
 *.pdf
 *.html
 GUIA_APP.md
 
-# Por ahora no se suben
+# Datos originales y script de limpieza
 datos_originales/
 preprocesar_datos.R
 
-# Versiones preparadas solo para hacer los commits
-versiones_git/
-
-# Archivos que generan R, RStudio, Positron y Posit Connect
+# R, RStudio y Posit
 .Rhistory
 .RData
 .Rproj.user/
